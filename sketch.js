@@ -4,26 +4,54 @@ let inputString = "";
 let anguloActual = 0;
 
 const DISTANCIA_MAXIMA = 50; 
-const RADIO_RADAR = 350;     
+let RADIO_RADAR; // Ahora es una variable dinámica, ya no es 'const'
 let ecos = [];
 
 function setup() {
-  createCanvas(800, 450); 
+  // 1. Usar el 100% del ancho y alto de la ventana
+  createCanvas(windowWidth, windowHeight); 
   angleMode(DEGREES);
 
+  // 2. Eliminar barras de scroll y márgenes por defecto del navegador web
+  document.body.style.margin = '0';
+  document.body.style.overflow = 'hidden';
+  document.body.style.backgroundColor = '#050505'; // Fondo oscuro para toda la web
+
+  // 3. Calcular el tamaño óptimo del radar
+  calcularRadio();
+
+  // Botón modernizado
   let btn = createButton('Conectar Arduino');
-  btn.position(10, 10);
-  btn.style('background-color', '#003300');
+  btn.position(15, 15);
+  btn.style('background-color', 'rgba(0, 50, 0, 0.7)');
   btn.style('color', '#00ff00');
   btn.style('border', '1px solid #00ff00');
+  btn.style('padding', '10px 15px');
+  btn.style('font-family', 'monospace');
+  btn.style('cursor', 'pointer');
+  btn.style('border-radius', '5px');
   btn.mousePressed(connectSerial);
+}
+
+// 4. Función nativa que se ejecuta automáticamente al redimensionar la ventana
+function windowResized() {
+  resizeCanvas(windowWidth, windowHeight);
+  calcularRadio();
+}
+
+function calcularRadio() {
+  // Calcula el radio máximo posible sin salirse de la pantalla.
+  // Usa el valor más pequeño (min) entre el ancho disponible y el alto disponible.
+  RADIO_RADAR = min(width / 2.3, height - 100);
 }
 
 function draw() {
   background(5); 
   dibujarInterfaz();
 
-  translate(width / 2, height - 35); 
+  // Movemos el origen al centro horizontal y casi abajo del todo
+  translate(width / 2, height - 50); 
+  
   dibujarFondoRadar();
 
   if (ecos.length > 0) {
@@ -49,7 +77,8 @@ function dibujarInterfaz() {
   textSize(16);
   textAlign(RIGHT, TOP);
   textFont('monospace');
-  text("RADAR OPERATIVO ●", width - 15, 15);
+  // Se ancla el texto a la esquina superior derecha dinámicamente
+  text("RADAR OPERATIVO ●", width - 15, 15); 
 }
 
 function dibujarFondoRadar() {
@@ -76,17 +105,20 @@ function dibujarFondoRadar() {
   drawingContext.shadowBlur = 0;
   noStroke();
   fill(150, 255, 150, 200);
-  textSize(12);
+  
+  // Tamaño de texto dinámico basado en la pantalla
+  let tamanoTexto = constrain(width * 0.015, 10, 16); 
+  textSize(tamanoTexto);
   textAlign(CENTER, CENTER);
 
   for(let i = 0; i <= 180; i += 45) {
     let anguloP5 = 180 + i;
-    let xText = (RADIO_RADAR + 20) * cos(anguloP5);
-    let yText = (RADIO_RADAR + 20) * sin(anguloP5);
+    let xText = (RADIO_RADAR + 25) * cos(anguloP5);
+    let yText = (RADIO_RADAR + 25) * sin(anguloP5);
     text(i + "°", xText, yText);
   }
 
-  let yBase = 15; 
+  let yBase = 25; 
   text("0", 0, yBase);
   text("13cm", RADIO_RADAR * 0.26, yBase);
   text("25cm", RADIO_RADAR * 0.50, yBase);
@@ -128,7 +160,9 @@ function dibujarEcos() {
     drawingContext.shadowColor = color(255, 0, 0); 
     fill(255, 0, 0, eco.brillo); 
     
-    ellipse(x, y, 14, 14); 
+    // Punto adaptativo según la pantalla
+    let tamanoPunto = max(8, width * 0.015);
+    ellipse(x, y, tamanoPunto, tamanoPunto); 
     
     eco.brillo -= 2.5; 
 
